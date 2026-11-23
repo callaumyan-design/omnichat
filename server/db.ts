@@ -66,6 +66,11 @@ CREATE TABLE IF NOT EXISTS jobs (
   started_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, message_id)
 );
+CREATE TABLE IF NOT EXISTS login_failures (
+  ip TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  until INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS secrets (
   user_id TEXT NOT NULL,
   provider_id TEXT NOT NULL,

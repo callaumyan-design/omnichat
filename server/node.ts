@@ -68,6 +68,7 @@ const media = fileMediaStore(path.join(dataDir, 'media'));
 const app = createApp({
   getDb: () => db,
   getSecret: () => secret,
+  getKdfSalt: () => env.APP_KDF_SALT || undefined,
   passwordIterations: () => Number(env.PASSWORD_ITERATIONS) || 300_000,
   defaultAllowRegister: () => bool(env.ALLOW_REGISTER),
   allowPrivateNetwork: () => bool(env.ALLOW_PRIVATE_NETWORK),
