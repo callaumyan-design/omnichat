@@ -15,7 +15,7 @@ meta() {
 }
 
 REPO="$(meta attributes/repo)"
-REPO="${REPO:-https://github.com/callaumyan-design/dsh.git}"
+REPO="${REPO:-https://github.com/callaumyan-design/omnichat.git}"
 BRANCH="$(meta attributes/branch)"
 BRANCH="${BRANCH:-main}"
 DOMAIN="$(meta attributes/domain)"
@@ -54,7 +54,7 @@ else
   git clone --depth 1 --branch "$BRANCH" "$REPO" "$SRC_DIR"
 fi
 
-cd "$SRC_DIR/omnichat"
+cd "$SRC_DIR"
 docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 docker image prune -f > /dev/null
 if [ "$DOMAIN" = ":80" ]; then

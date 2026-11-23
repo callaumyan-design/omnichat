@@ -36,7 +36,7 @@ gcloud config set project 你的项目ID
 gcloud services enable compute.googleapis.com
 
 # 2. 获取部署脚本
-git clone https://github.com/callaumyan-design/dsh.git && cd dsh
+git clone https://github.com/callaumyan-design/omnichat.git && cd omnichat
 
 # 3. 创建虚拟机（首次启动时自动安装并运行 OmniChat）
 gcloud compute instances create omnichat \
@@ -46,14 +46,14 @@ gcloud compute instances create omnichat \
   --boot-disk-size=30GB --boot-disk-type=pd-standard \
   --tags=omnichat \
   --metadata=domain=auto \
-  --metadata-from-file=startup-script=omnichat/deploy/gcp/startup.sh
+  --metadata-from-file=startup-script=deploy/gcp/startup.sh
 
 # 4. 放行网页端口
 gcloud compute firewall-rules create omnichat-web --allow=tcp:80,tcp:443 --target-tags=omnichat
 ```
 
-> 代码还没合并到 `main` 分支时，把第 3 步的 `--metadata=domain=auto` 改成
-> `--metadata=domain=auto,branch=claude/omnichat-webapp`。
+> 独立仓库为私有仓库。
+> 在执行部署前，需为运行启动脚本的环境配置对源仓库的只读 Git 访问；不要把令牌写入实例元数据。
 
 首次启动需要 5～10 分钟（安装 Docker、构建应用）。查看进度：
 

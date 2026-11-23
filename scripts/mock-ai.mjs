@@ -68,7 +68,7 @@ const DEMO_ANSWER = [
 ].join('\n');
 
 const SEARCH_RESULTS = [
-  { title: 'OmniChat on GitHub', url: 'https://github.com/callaumyan-design/dsh' },
+  { title: 'OmniChat on GitHub', url: 'https://github.com/callaumyan-design/omnichat' },
   { title: 'Chatbot - Wikipedia', url: 'https://en.wikipedia.org/wiki/Chatbot' },
 ];
 

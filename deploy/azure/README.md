@@ -46,10 +46,10 @@ Azure for Students 额度用完或过期后订阅会被停用（不会自动扣�
 LOCATION=japaneast
 NAME=omnichat-$RANDOM
 DOMAIN=$NAME.$LOCATION.cloudapp.azure.com
-BRANCH=main          # 代码还没合并到 main 时改为 claude/omnichat-webapp
+BRANCH=main
 
 # 2. 获取部署脚本
-git clone https://github.com/callaumyan-design/dsh.git && cd dsh
+git clone https://github.com/callaumyan-design/omnichat.git && cd omnichat
 
 # 3. 创建资源组和虚拟机（首次启动时自动安装并运行 OmniChat）
 az group create --name omnichat-rg --location $LOCATION
@@ -60,13 +60,15 @@ az vm create \
   --admin-username azureuser --generate-ssh-keys \
   --public-ip-sku Standard --public-ip-address-dns-name $NAME \
   --tags domain=$DOMAIN branch=$BRANCH \
-  --custom-data omnichat/deploy/azure/setup.sh
+  --custom-data deploy/azure/setup.sh
 
 # 4. 放行网页端口
 az vm open-port --resource-group omnichat-rg --name omnichat --port 80,443 --priority 1010
 
 echo "部署完成后访问：https://$DOMAIN"
 ```
+
+> 独立仓库为私有仓库。部署前需为运行启动脚本的环境配置对源仓库的只读 Git 访问；不要把令牌写入 VM 标签。
 
 首次启动需要 5～10 分钟（安装 Docker、构建应用）。查看进度：
 

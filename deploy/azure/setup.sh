@@ -41,7 +41,7 @@ tag() {
 }
 
 REPO="$(tag repo)"
-REPO="${REPO:-https://github.com/callaumyan-design/dsh.git}"
+REPO="${REPO:-https://github.com/callaumyan-design/omnichat.git}"
 BRANCH="$(tag branch)"
 BRANCH="${BRANCH:-main}"
 DOMAIN="$(tag domain)"
@@ -76,11 +76,11 @@ else
 fi
 
 # Keep this script current: later runs use the version from the checked-out code.
-if ! cmp -s "$SRC_DIR/omnichat/deploy/azure/setup.sh" "$SELF"; then
-  install -m 755 "$SRC_DIR/omnichat/deploy/azure/setup.sh" "$SELF"
+if ! cmp -s "$SRC_DIR/deploy/azure/setup.sh" "$SELF"; then
+  install -m 755 "$SRC_DIR/deploy/azure/setup.sh" "$SELF"
 fi
 
-cd "$SRC_DIR/omnichat"
+cd "$SRC_DIR"
 docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
 docker image prune -f > /dev/null
 if [ "$DOMAIN" = ":80" ]; then
