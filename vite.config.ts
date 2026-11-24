@@ -82,8 +82,20 @@ function securityHeaders(): Plugin {
   };
 }
 
+// Identifies this build: the server reports the build it serves, and open pages running an older one reload.
+const BUILD_ID = process.env.BUILD_ID || Date.now().toString(36);
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), securityHeaders()],
+  define: { __APP_BUILD__: JSON.stringify(BUILD_ID) },
+  plugins: [
+    react(),
+    tailwindcss(),
+    securityHeaders(),
+    {
+      name: 'catgpt-build-id',
+      transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'catgpt-build', content: BUILD_ID }, injectTo: 'head' }],
+    },
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
