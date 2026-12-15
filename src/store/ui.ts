@@ -44,6 +44,8 @@ interface UIState {
     promptId?: string;
     systemPrompt?: string;
     webSearch?: boolean;
+    /** false: start the chat with tools off. */
+    tools?: boolean;
     reasoningEffort?: ReasoningEffort;
     /** Image / video options picked before the chat exists. */
     media?: MediaParams;
@@ -53,7 +55,10 @@ interface UIState {
   prompt: PromptRequest | null;
 }
 
-const isDesktop = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
+/** Sidebar beside the chat: wide screens, and tall medium ones such as an unfolded iPhone Duo held upright.
+ *  Keep in step with the `wide` variant in src/index.css. */
+export const WIDE_QUERY = '(min-width: 768px), (min-width: 640px) and (min-height: 500px)';
+const isDesktop = () => typeof window !== 'undefined' && window.matchMedia(WIDE_QUERY).matches;
 
 function readHash(): { activeId: string | null; projectId: string | null } {
   const m = /^#\/([cp])\/([^/?#]+)/.exec(window.location.hash);
@@ -112,4 +117,24 @@ export function confirmDialog(opts: Omit<ConfirmRequest, 'resolve'>): Promise<bo
 
 export function promptDialog(opts: Omit<PromptRequest, 'resolve'>): Promise<string | null> {
   return new Promise((resolve) => useUI.setState({ prompt: { ...opts, resolve } }));
+}
+
+// Folding or unfolding an iPhone Duo (or rotating a phone, or resizing a window) can switch between the drawer and
+// the sidebar beside the chat. Safari reports a few in-between sizes while the screen changes, so wait for it to
+// settle, then show the sidebar when there is room for it and hide the drawer when there isn't.
+if (typeof window !== 'undefined') {
+  const mq = window.matchMedia(WIDE_QUERY);
+  let wide = mq.matches;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const settle = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const now = window.matchMedia(WIDE_QUERY).matches;
+      if (now === wide) return;
+      wide = now;
+      useUI.setState({ sidebarOpen: now });
+    }, 150);
+  };
+  mq.addEventListener?.('change', settle);
+  window.addEventListener('resize', settle);
 }

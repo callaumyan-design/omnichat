@@ -26,14 +26,48 @@ export function MessageList({ messages, streamingId, conversationId }: { message
     if (stick.current) toBottom();
   }, [messages, toBottom]);
 
-  // Content can grow after render (images, KaTeX, diagrams).
+  // Where the reader is: the message at the top of the view and how far into it. Lets a fold, an unfold or the
+  // keyboard change the size of the view without losing their place.
+  const anchor = useRef<{ i: number; offset: number } | null>(null);
+  const resizedAt = useRef(0);
+  const lastSize = useRef({ w: 0, h: 0 });
+
+  const remember = () => {
+    const el = ref.current;
+    const inner = el?.firstElementChild;
+    if (!el || !inner) return;
+    const top = el.scrollTop;
+    const items = inner.children;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i] as HTMLElement;
+      if (it.offsetTop + it.offsetHeight > top) {
+        anchor.current = { i, offset: top - it.offsetTop };
+        return;
+      }
+    }
+    anchor.current = null;
+  };
+
+  // Content can grow after render (images, KaTeX, diagrams), and the view itself changes size when the phone
+  // folds or unfolds, rotates, or opens the keyboard.
   useEffect(() => {
-    const inner = ref.current?.firstElementChild;
-    if (!inner) return;
+    const el = ref.current;
+    const inner = el?.firstElementChild;
+    if (!el || !inner) return;
+    lastSize.current = { w: el.clientWidth, h: el.clientHeight };
     const ro = new ResizeObserver(() => {
+      const size = { w: el.clientWidth, h: el.clientHeight };
+      const viewChanged = size.w !== lastSize.current.w || size.h !== lastSize.current.h;
+      lastSize.current = size;
+      if (viewChanged) resizedAt.current = Date.now();
       if (stick.current) toBottom();
+      else if (viewChanged && anchor.current) {
+        const it = inner.children[anchor.current.i] as HTMLElement | undefined;
+        if (it) el.scrollTop = it.offsetTop + anchor.current.offset;
+      }
     });
     ro.observe(inner);
+    ro.observe(el);
     return () => ro.disconnect();
   }, [toBottom]);
 
@@ -41,13 +75,17 @@ export function MessageList({ messages, streamingId, conversationId }: { message
     const el = ref.current;
     if (!el) return;
     const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
-    stick.current = dist < 80;
+    // Scrolls caused by a resize aren't the reader's: keep following (or keep their place) as before.
+    if (Date.now() - resizedAt.current > 300) {
+      stick.current = dist < 80;
+      remember();
+    }
     setShowJump(dist > 400);
   };
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div ref={ref} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain">
+      <div ref={ref} onScroll={onScroll} className="relative h-full overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-4 pb-8 sm:px-6">
           {messages.map((m, i) => (
             // Off-screen older messages skip layout/paint, keeping long chats fast.

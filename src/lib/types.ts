@@ -21,6 +21,8 @@ export interface ChatParams {
   stream?: boolean;
   /** Use the provider's native web search when it has one. */
   webSearch?: boolean;
+  /** Let the model call tools (read web pages, run code). On unless set to false. */
+  tools?: boolean;
   extraBody?: Record<string, unknown>;
   /** Options of image and video generation models. */
   media?: MediaParams;
@@ -43,6 +45,24 @@ export interface MediaParams {
 export interface Source {
   url: string;
   title?: string;
+}
+
+/** Names of the tools a model can call (see src/lib/ai/tool-loop.ts). */
+export type ToolName = 'web_search' | 'fetch_url' | 'run_javascript';
+
+/** One tool call of a reply, shown in place like Claude's and ChatGPT's tool steps. */
+export interface ToolStep {
+  id: string;
+  name: ToolName | string;
+  /** What the call was about: the query, the address, or the code. */
+  input: string;
+  status: 'running' | 'done' | 'error';
+  /** What the tool returned, shortened for display. */
+  output?: string;
+  /** How long it ran. */
+  ms?: number;
+  /** Length of the reply text when the call started, so the step is shown where it happened. */
+  pos: number;
 }
 
 export interface Attachment {
@@ -108,6 +128,8 @@ export interface MessageVersion {
   sources?: Source[];
   /** Transient while streaming: the query being searched. */
   searching?: string;
+  /** Tools the model called while writing this reply. */
+  tools?: ToolStep[];
   /** Images and videos the model generated. */
   media?: GeneratedMedia[];
   /** Transient while generating media. */

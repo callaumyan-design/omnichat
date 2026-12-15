@@ -1,4 +1,5 @@
 // Self-hosted entry: serves the built web app and the API from one Node process.
+import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +85,7 @@ const app = createApp({
     }
   },
   fetch: upstreamFetch,
+  resolveHost: async (host) => (await dns.promises.lookup(host, { all: true, verbatim: true })).map((a) => a.address),
   limits: () => ({ maxOps: 500, maxRecordBytes: 48 * 1024 * 1024 }),
   // Replies run on the server, so they finish (and are saved) even if the page is closed mid-answer.
   generation: bool(env.BACKGROUND_GENERATION, true) ? engine : undefined,

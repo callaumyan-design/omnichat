@@ -124,7 +124,7 @@ function ImageItem({ m, single, onOpen }: { m: GeneratedMedia; single: boolean; 
           <Loader2 className="size-5 animate-spin text-fg-subtle" />
         </div>
       )}
-      <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
+      <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition-opacity can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100">
         <Tool title={t('media.open')} onClick={() => onOpen(m)}>
           <Maximize2 />
         </Tool>
@@ -161,7 +161,7 @@ function VideoItem({ m }: { m: GeneratedMedia }) {
           <Loader2 className="size-5 animate-spin text-white/60" />
         </div>
       )}
-      <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
+      <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition-opacity can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100">
         <Tool title={t('media.download')} onClick={() => void download(m)}>
           <Download />
         </Tool>

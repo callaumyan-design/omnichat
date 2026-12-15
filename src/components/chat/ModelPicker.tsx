@@ -120,7 +120,7 @@ export function ModelPicker({
             e.stopPropagation();
             toggleFav(p.id, id);
           }}
-          className={cn('rounded p-0.5 text-fg-subtle hover:text-warning', fav ? 'text-warning' : 'opacity-0 group-hover:opacity-100 max-md:opacity-60')}
+          className={cn('rounded p-0.5 text-fg-subtle hover:text-warning', fav ? 'text-warning' : 'opacity-60 can-hover:opacity-0 can-hover:group-hover:opacity-100')}
           aria-label="favorite"
         >
           <Star className={cn('size-3.5', fav && 'fill-current')} />

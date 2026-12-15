@@ -170,7 +170,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
                       aria-label={t('common.remove')}
                       title={t('common.remove')}
                       onClick={() => removeProjectFile(project.id, f.id)}
-                      className="flex size-6 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-line hover:text-fg md:opacity-0 md:group-hover:opacity-100"
+                      className="flex size-6 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-line hover:text-fg can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
                     >
                       <X className="size-3.5" />
                     </button>

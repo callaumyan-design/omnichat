@@ -5,7 +5,8 @@ import { authFetch, api } from '@/lib/api';
 import { flushNow, hasPending, localLocks, pull, pullMessages } from '@/lib/sync';
 import { throttle, truncate, uid } from '@/lib/utils';
 import type { Attachment, Conversation, Message, MessageVersion, Project, Provider } from '@/lib/types';
-import { effectiveSearchMode, searchViaServer } from '@/lib/ai/tools';
+import { fetchViaServer, requestParams, searchPlan, runCodeHere, searchViaServer, usesTools } from '@/lib/ai/tools';
+import type { ToolKit } from '@/lib/ai/tool-loop';
 import type { ChatTurn } from '@/lib/ai';
 import { attachmentsAsText } from '@/lib/ai/transport';
 import { runReply } from '@/lib/ai/reply';
@@ -85,6 +86,7 @@ function snapshot(m: Message): MessageVersion {
     finishReason: m.finishReason,
     sources: m.sources,
     media: m.media,
+    tools: m.tools,
   };
 }
 
@@ -100,10 +102,11 @@ export function newConversation(opts: Partial<Conversation> = {}): Conversation 
     systemPrompt: draft.systemPrompt ?? settings.defaultSystemPrompt,
     promptId: draft.promptId,
     params:
-      settings.defaultParams || draft.webSearch || draft.reasoningEffort || draft.media
+      settings.defaultParams || draft.webSearch === false || draft.tools === false || draft.reasoningEffort || draft.media
         ? {
             ...settings.defaultParams,
-            ...(draft.webSearch ? { webSearch: true } : {}),
+            ...(draft.webSearch === false ? { webSearch: false } : {}),
+            ...(draft.tools === false ? { tools: false } : {}),
             ...(draft.reasoningEffort ? { reasoningEffort: draft.reasoningEffort } : {}),
             ...(draft.media ? { media: { ...settings.defaultParams?.media, ...draft.media } } : {}),
           }
@@ -284,7 +287,22 @@ function backgroundGeneration(): boolean {
 
 /** Web search runs as a tool (through the account's search service) for models without their own search. */
 function usesSearchTool(conv: Conversation, target: Target): boolean {
-  return !!conv.params?.webSearch && effectiveSearchMode(target.provider, target.model) === 'tool';
+  return searchPlan(target.provider, target.model, conv.params) === 'tool';
+}
+
+/** Reading pages and running code, offered to text models unless the chat turned tools off. */
+function usesOtherTools(conv: Conversation, target: Target): boolean {
+  return usesTools(target.provider, target.model, conv.params);
+}
+
+/** The tools of a reply streamed in this page: searches and page reads go through the server, code runs here. */
+function toolKitHere(conv: Conversation, target: Target): ToolKit {
+  const others = usesOtherTools(conv, target);
+  return {
+    search: usesSearchTool(conv, target) ? searchViaServer : undefined,
+    fetchPage: others ? fetchViaServer : undefined,
+    runCode: others ? runCodeHere : undefined,
+  };
 }
 
 /** A model that writes text: the given one, else the default model, else the first text model configured. */
@@ -359,9 +377,9 @@ async function generateHere(conv: Conversation, job: JobSnapshot, targets: Targe
     targets.map((x, i) =>
       runReply({
         target: x,
-        request: { system: buildSystem(conv, x), messages: turns, params: { ...conv.params }, sessionId: conv.id },
+        request: { system: buildSystem(conv, x), messages: turns, params: requestParams(x.provider, x.model, conv.params ?? {}), sessionId: conv.id },
         signal: f.controller.signal,
-        search: usesSearchTool(conv, x) ? searchViaServer : undefined,
+        tools: toolKitHere(conv, x),
         emptyText: t('chat.emptyResponse'),
         onDelta: (_d, v) => {
           job.live[i] = v;
@@ -393,7 +411,15 @@ async function generateOnServer(conv: Conversation, job: JobSnapshot, targets: T
     messageId: job.messageId,
     createdAt: job.createdAt,
     prior: job.prior,
-    targets: targets.map((x) => ({ providerId: x.provider.id, model: x.model, system: buildSystem(conv, x), searchTool: usesSearchTool(conv, x) })),
+    targets: targets.map((x) => ({
+      providerId: x.provider.id,
+      model: x.model,
+      system: buildSystem(conv, x),
+      searchTool: usesSearchTool(conv, x),
+      nativeSearch: searchPlan(x.provider, x.model, conv.params) === 'native',
+      fetchTool: usesOtherTools(conv, x),
+      codeTool: usesOtherTools(conv, x),
+    })),
     messages: turns,
     params: { ...conv.params },
     title: titleOnServer ? { providerId: titleOnServer.provider.id, model: titleOnServer.model } : undefined,
@@ -653,7 +679,7 @@ export function switchVersion(m: Message, index: number) {
   if (!m.versions?.length || index < 0 || index >= m.versions.length) return;
   const versions = [...m.versions];
   versions[m.versionIndex ?? versions.length - 1] = snapshot(m);
-  saveMessage({ ...m, ...versions[index], createdAt: m.createdAt, versions, versionIndex: index });
+  saveMessage({ ...m, tools: undefined, ...versions[index], createdAt: m.createdAt, versions, versionIndex: index });
 }
 
 export async function editMessage(m: Message, content: string, resend: boolean) {

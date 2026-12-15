@@ -7,7 +7,7 @@ import { cn, formatBytes } from '@/lib/utils';
 import { addFiles, clearDraft, draftKey, getDraft, setDraft, useComposer } from '@/store/composer';
 import { resolveTarget, sendMessage, stopGeneration, useChat } from '@/store/chat';
 import { updateConversation, useData } from '@/store/data';
-import { effectiveSearchMode, loadWebSearch, useWebSearch } from '@/lib/ai/tools';
+import { effectiveSearchMode, loadWebSearch, searchOn, useWebSearch } from '@/lib/ai/tools';
 import { toast, useUI } from '@/store/ui';
 import { browserSpeechSupported, recordingSupported, startBrowserSpeech, startRecording, type VoiceSession } from '@/lib/voice';
 import { CompareButton, CompareChips } from './CompareButton';
@@ -137,7 +137,7 @@ function VoiceButton({ draftKey: key }: { draftKey: string }) {
   );
 }
 
-/** Turns on provider-native web search; shown only when the current model's provider has one. */
+/** Web search is on by default (the model decides when to search); this turns it off for a chat. */
 function WebSearchToggle() {
   const t = useT();
   const activeId = useUI((s) => s.activeId);
@@ -149,10 +149,10 @@ function WebSearchToggle() {
   const target = conv ? resolveTarget(conv.providerId, conv.model) : resolveTarget(draft.providerId, draft.model);
   const mode = target ? effectiveSearchMode(target.provider, target.model) : null;
   if (!mode || mode === 'builtin') return null;
-  const on = conv ? !!conv.params?.webSearch : !!draft.webSearch;
+  const on = searchOn(conv ? conv.params : { webSearch: draft.webSearch });
   const toggle = () => {
-    if (conv) updateConversation(conv.id, { params: { ...conv.params, webSearch: on ? undefined : true } });
-    else useUI.setState({ draft: { ...draft, webSearch: !on } });
+    if (conv) updateConversation(conv.id, { params: { ...conv.params, webSearch: on ? false : undefined } });
+    else useUI.setState({ draft: { ...draft, webSearch: on ? false : undefined } });
   };
   return (
     <button
@@ -194,7 +194,10 @@ export function Composer({ compact }: { compact?: boolean }) {
     const ta = taRef.current;
     if (!ta) return;
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(ta.scrollHeight, Math.round(window.innerHeight * 0.4))}px`;
+    // The visible height, so that with the keyboard up (a folded iPhone Duo has little room left) the box still
+    // leaves the conversation in view.
+    const visible = window.visualViewport?.height ?? window.innerHeight;
+    ta.style.height = `${Math.min(ta.scrollHeight, Math.max(96, Math.round(visible * 0.35)))}px`;
   }, [text]);
 
   // Focus on desktop only; on phones it would pop up the keyboard unasked.
@@ -298,9 +301,11 @@ export function Composer({ compact }: { compact?: boolean }) {
           onPaste={onPaste}
           onCompositionStart={() => (composing.current = true)}
           onCompositionEnd={() => (composing.current = false)}
-          className="block max-h-[40vh] min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[0.95rem] leading-relaxed text-fg outline-none placeholder:text-fg-subtle"
+          className="block min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[0.95rem] leading-relaxed text-fg outline-none placeholder:text-fg-subtle"
         />
         <div className="flex items-center gap-1 px-2 pb-2">
+          {/* On a narrow screen (a folded iPhone Duo is 382 wide) the buttons scroll sideways; send stays put. */}
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [&>*]:shrink-0">
           <input
             ref={fileRef}
             type="file"
@@ -336,7 +341,8 @@ export function Composer({ compact }: { compact?: boolean }) {
           <ReasoningPicker />
           <CompareButton value={compare} onChange={(v) => setDraft(key, { compare: v })} />
           <WebSearchToggle />
-          <div className="ml-auto flex items-center gap-2">
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {streaming ? (
               <button
                 key="stop"

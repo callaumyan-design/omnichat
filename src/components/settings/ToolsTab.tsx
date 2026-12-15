@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ExternalLink, Globe, Mic, XCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Globe, Mic, Wrench, XCircle } from 'lucide-react';
 import { Button, Field, Input, Select } from '@/components/ui/primitives';
 import { api } from '@/lib/api';
 import { loadWebSearch, useWebSearch } from '@/lib/ai/tools';
@@ -200,9 +200,24 @@ function VoiceSection() {
   );
 }
 
+function AgentToolsSection() {
+  const t = useT();
+  return (
+    <section>
+      <div className="flex items-center gap-2 text-sm font-semibold">
+        <Wrench className="size-4" />
+        {t('tools.agentTitle')}
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-fg-subtle">{t('tools.agentDesc')}</p>
+    </section>
+  );
+}
+
 export function ToolsTab() {
   return (
     <div className="space-y-8 p-5">
+      <AgentToolsSection />
+      <div className="border-t border-line" />
       <WebSearchSection />
       <div className="border-t border-line" />
       <VoiceSection />

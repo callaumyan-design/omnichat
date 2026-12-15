@@ -104,7 +104,7 @@ function ConversationItem({ c, active, streaming, nested }: { c: Conversation; a
             aria-label={t('common.more')}
             className={cn(
               'mr-1 flex size-7 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-line hover:text-fg',
-              open || active ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100',
+              open || active ? 'opacity-100' : 'opacity-100 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100',
             )}
           >
             <MoreHorizontal className="size-4" />
@@ -214,7 +214,7 @@ function ProjectItem({
               aria-label={t('common.more')}
               className={cn(
                 'mr-1 flex size-7 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-line hover:text-fg',
-                open || selected ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100',
+                open || selected ? 'opacity-100' : 'opacity-100 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100',
               )}
             >
               <MoreHorizontal className="size-4" />
@@ -352,11 +352,11 @@ export function Sidebar() {
 
   return (
     <>
-      {open && <div className="anim-fade fixed inset-0 z-30 bg-black/40 md:hidden" onClick={close} />}
+      {open && <div className="anim-fade fixed inset-0 z-30 bg-black/40 wide:hidden" onClick={close} />}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-[280px] max-w-[85vw] flex-col border-r border-line bg-soft transition-transform duration-200 md:static md:z-auto md:translate-x-0',
-          open ? 'translate-x-0' : '-translate-x-full md:hidden',
+          'safe-left fixed inset-y-0 left-0 z-40 flex w-[280px] max-w-[85vw] flex-col border-r border-line bg-soft transition-transform duration-200 wide:static wide:z-auto wide:translate-x-0 wide:max-md:w-60',
+          open ? 'translate-x-0' : '-translate-x-full wide:hidden',
         )}
       >
         <div className="safe-top flex h-14 shrink-0 items-center gap-2 px-3">

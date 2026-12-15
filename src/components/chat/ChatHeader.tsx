@@ -17,7 +17,7 @@ export function ChatHeader({ conversationId }: { conversationId: string | null }
 
   return (
     <header className="safe-top flex h-14 shrink-0 items-center gap-1 border-b border-transparent px-2 sm:px-3">
-      <IconButton aria-label={t('sidebar.toggle')} onClick={() => useUI.setState({ sidebarOpen: true })} className={sidebarOpen ? 'md:hidden' : ''}>
+      <IconButton aria-label={t('sidebar.toggle')} onClick={() => useUI.setState({ sidebarOpen: true })} className={sidebarOpen ? 'wide:hidden' : ''}>
         <PanelLeft />
       </IconButton>
       <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 text-sm text-fg-muted">
@@ -141,7 +141,7 @@ export function ChatHeader({ conversationId }: { conversationId: string | null }
           </Dropdown>
         </>
       ) : null}
-      <IconButton className="md:hidden" aria-label={t('chat.newChat')} onClick={() => openConversation(null)}>
+      <IconButton className="wide:hidden" aria-label={t('chat.newChat')} onClick={() => openConversation(null)}>
         <SquarePen />
       </IconButton>
     </header>
