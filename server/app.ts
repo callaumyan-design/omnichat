@@ -22,6 +22,7 @@ import { downloadPublic, MAX_MEDIA_BYTES, MEDIA_EXT, MEDIA_ID_RE, MEDIA_TYPES, t
 import { bytesToBase64, sniffMime } from '../src/lib/ai/media';
 import type { MediaStore } from '../src/lib/ai/transport';
 import { DEFAULT_WEB_SEARCH, KEYLESS_KINDS, WEB_SEARCH_KINDS, webSearch, type WebSearchConfig } from './websearch';
+import { fetchPage } from './webfetch';
 import { GO_PREFIX, isOpencodeGo, OPENCODE_GO_USER_AGENT, opencodeGoAuthStyle, opencodeGoRoot } from '../shared/opencode-go';
 import {
   APP_VERSION,
@@ -49,6 +50,8 @@ export interface AppOptions {
   getClientIp?(c: Context): string;
   /** Upstream fetch implementation (Node uses undici for proxies and long timeouts). */
   fetch?: typeof fetch;
+  /** Resolves a host name to its addresses, so the page-reading tool can refuse public names that point inside. */
+  resolveHost?(host: string): Promise<string[]>;
   sessionDays?: number;
   /** Per-push limits; Workers + D1 need much smaller values than SQLite. */
   limits(c: Context): SyncLimits;
@@ -286,7 +289,7 @@ export function createApp(opts: AppOptions) {
       allowRegister: await allowRegister(c),
       version: APP_VERSION,
       limits: opts.limits(c),
-      features: { backgroundGeneration: !!opts.generation, mediaStore: !!opts.media },
+      features: { backgroundGeneration: !!opts.generation, mediaStore: !!opts.media, tools: true },
     };
     return c.json(status);
   });
@@ -1059,6 +1062,25 @@ export function createApp(opts: AppOptions) {
     }
   });
 
+  // ---------- Reading web pages (the fetch_url tool) ----------
+
+  // Never reaches private addresses, whatever ALLOW_PRIVATE_NETWORK says: the address comes from a model, and a page
+  // it read can steer it.
+  const readPage = (url: string, start: number, signal?: AbortSignal) =>
+    fetchPage(url, { fetch: upstreamFetch, isPrivateHost, resolveHost: opts.resolveHost, signal, start });
+
+  app.post('/api/tools/fetch', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const url = typeof body.url === 'string' ? body.url.trim().slice(0, 4000) : '';
+    if (!/^https?:\/\//i.test(url)) fail(400, 'A full http(s) URL is required');
+    const start = Math.max(0, Math.floor(Number(body.start) || 0));
+    try {
+      return c.json(await readPage(url, start, c.req.raw.signal));
+    } catch (err) {
+      fail(502, (err as Error).message);
+    }
+  });
+
   // ---------- Search ----------
 
   app.get('/api/search', async (c) => {
@@ -1163,6 +1185,7 @@ export function createApp(opts: AppOptions) {
           }
         };
       },
+      fetchPage: (url, start, signal) => readPage(url, start, signal),
     });
   }
 

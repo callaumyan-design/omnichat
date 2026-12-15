@@ -30,6 +30,7 @@ import { useT } from '@/i18n';
 import { modelOutput } from '@/lib/ai/media';
 import { useAuth } from '@/store/auth';
 import { Markdown } from './LazyMarkdown';
+import { splitByTools, ToolSteps } from './ToolSteps';
 import { MediaGallery, MediaProgress } from './MediaView';
 
 function Reasoning({ text, ms, active }: { text: string; ms?: number; active: boolean }) {
@@ -248,7 +249,7 @@ function UserMessage({ m }: { m: Message }) {
           {renderMd ? <Markdown content={m.content} /> : <div className="leading-relaxed break-words whitespace-pre-wrap">{m.content}</div>}
         </div>
       )}
-      <div className="flex items-center gap-0.5 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
+      <div className="flex items-center gap-0.5 opacity-100 transition-opacity can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100">
         <CopyAction text={m.content} />
         <ActionButton
           title={t('common.edit')}
@@ -269,6 +270,35 @@ function UserMessage({ m }: { m: Message }) {
         </ActionButton>
       </div>
       <AttachmentModal a={viewing} onClose={() => setViewing(null)} />
+    </div>
+  );
+}
+
+/** A reply whose text is broken up by the tools it called, each group shown where the model called it. */
+function ReplyWithTools({ content, steps, streaming }: { content: string; steps: NonNullable<Message['tools']>; streaming: boolean }) {
+  const parts = splitByTools(content, steps);
+  const last = parts.length - 1;
+  const waiting = streaming && parts[last]?.kind === 'tools' && steps.every((s) => s.status !== 'running');
+  return (
+    <div>
+      {parts.map((p, i) =>
+        p.kind === 'tools' ? (
+          <ToolSteps key={`t${i}`} steps={p.steps} />
+        ) : (
+          p.text.trim() && (
+            <div key={`c${i}`} className={cn(streaming && i === last && 'streaming-tail')}>
+              <Markdown content={p.text} streaming={streaming && i === last} />
+            </div>
+          )
+        ),
+      )}
+      {waiting && (
+        <div className="typing-dots py-2 text-fg-subtle">
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
     </div>
   );
 }
@@ -363,6 +393,8 @@ function AssistantMessage({ m, streaming, isLast }: { m: Message; streaming: boo
               </Button>
             </div>
           </div>
+        ) : m.tools?.length ? (
+          <ReplyWithTools content={m.content} steps={m.tools} streaming={streaming} />
         ) : m.content ? (
           <div className={cn(streaming && 'streaming-tail')}>
             <Markdown content={m.content} streaming={streaming} />
@@ -401,7 +433,7 @@ function AssistantMessage({ m, streaming, isLast }: { m: Message; streaming: boo
           <div
             className={cn(
               'mt-2 flex flex-wrap items-center gap-0.5 transition-opacity',
-              isLast ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100',
+              isLast ? 'opacity-100' : 'opacity-100 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100',
             )}
           >
             {versions > 1 && !modelTabs && (

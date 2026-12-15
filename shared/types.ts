@@ -100,6 +100,8 @@ export interface AuthStatus {
     backgroundGeneration?: boolean;
     /** Generated images and videos are stored on the server (/api/media) instead of inside messages. */
     mediaStore?: boolean;
+    /** The server can read web pages for the fetch_url tool (/api/tools/fetch). */
+    tools?: boolean;
   };
 }
 

@@ -400,7 +400,7 @@ function ProviderEditor({ provider, onDeleted, onBack }: { provider: Provider; o
                 </select>
                 <button
                   type="button"
-                  className="text-fg-subtle opacity-100 hover:text-danger md:opacity-0 md:group-hover:opacity-100"
+                  className="text-fg-subtle opacity-100 hover:text-danger can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
                   onClick={() => setModels(models.filter((x) => x.id !== m.id))}
                   aria-label={t('common.remove')}
                 >

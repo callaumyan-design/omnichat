@@ -11,6 +11,11 @@ export interface GenerateTarget {
   system?: string;
   /** Run web search as a tool through the account's search service. */
   searchTool?: boolean;
+  /** Turn on the provider's own web search for this target (it decides per model; overrides params.webSearch). */
+  nativeSearch?: boolean;
+  /** Let the model read web pages (fetch_url) and run code (run_javascript). */
+  fetchTool?: boolean;
+  codeTool?: boolean;
 }
 
 export interface GenerateRequest {

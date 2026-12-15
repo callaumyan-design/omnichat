@@ -9,7 +9,7 @@ import type { DB, Statement } from './db';
 import { now } from './clock';
 import type { GenerateRequest, JobEvents, JobSnapshot } from '../src/lib/ai/background';
 import type { RunReplyOptions } from '../src/lib/ai/reply';
-import type { SearchFn } from '../src/lib/ai/tool-loop';
+import type { FetchPageFn, RunCodeFn, SearchFn, ToolKit } from '../src/lib/ai/tool-loop';
 import type { ChatRequest, ChatResult, MediaStore, ProviderFetcher } from '../src/lib/ai/transport';
 import type { Message, MessageVersion, Provider } from '../src/lib/types';
 
@@ -22,6 +22,8 @@ export interface GenerationEngine {
   cleanTitle(s: string): string;
   /** Image and video models can't write titles. */
   isMediaModel(p: Provider, model: string): boolean;
+  /** Runs model-written JavaScript in a sandbox (the run_javascript tool). */
+  runCode: RunCodeFn;
 }
 
 export interface GenerationDeps {
@@ -30,6 +32,8 @@ export interface GenerationDeps {
   providerFor(c: Context<AppEnv>, providerId: string): Promise<{ provider: Provider; fetch: ProviderFetcher; media: MediaStore }>;
   /** Searches through the account's search service; throws when none is usable. */
   searchFor(c: Context<AppEnv>): Promise<SearchFn>;
+  /** Reads public web pages for the fetch_url tool. */
+  fetchPage: FetchPageFn;
 }
 
 type Listener = { send<K extends keyof JobEvents>(event: K, data: JobEvents[K]): void; close(): void };
@@ -247,7 +251,7 @@ export function registerGeneration(app: Hono<AppEnv>, deps: GenerationDeps) {
     db: DB,
     job: Job,
     req: GenerateRequest,
-    targets: { provider: Provider; fetch: ProviderFetcher; media: MediaStore; search?: SearchFn }[],
+    targets: { provider: Provider; fetch: ProviderFetcher; media: MediaStore; tools?: ToolKit }[],
     titleModel: { provider: Provider; fetch: ProviderFetcher; model: string } | null,
   ) {
     const { userId } = job;
@@ -287,13 +291,13 @@ export function registerGeneration(app: Hono<AppEnv>, deps: GenerationDeps) {
               request: {
                 system: req.targets[i].system,
                 messages: req.messages,
-                params: { ...req.params },
+                params: req.targets[i].nativeSearch === undefined ? { ...req.params } : { ...req.params, webSearch: req.targets[i].nativeSearch || undefined },
                 sessionId: req.conversationId,
                 fetch: t.fetch,
                 media: t.media,
               },
               signal: job.controller.signal,
-              search: t.search,
+              tools: t.tools,
               emptyText: req.emptyText,
               onDelta: (d, v) => {
                 job.snapshot.live[i] = v;
@@ -348,11 +352,16 @@ export function registerGeneration(app: Hono<AppEnv>, deps: GenerationDeps) {
     if (conv?.deleted) fail(404, 'Conversation not found');
 
     let search: SearchFn | undefined;
-    const targets: { provider: Provider; fetch: ProviderFetcher; media: MediaStore; search?: SearchFn }[] = [];
+    const targets: { provider: Provider; fetch: ProviderFetcher; media: MediaStore; tools?: ToolKit }[] = [];
     for (const t of req.targets) {
       const p = await deps.providerFor(c, t.providerId);
       if (t.searchTool) search ??= await deps.searchFor(c).catch((err: Error) => async () => Promise.reject(err));
-      targets.push({ ...p, search: t.searchTool ? search : undefined });
+      const tools: ToolKit = {
+        search: t.searchTool ? search : undefined,
+        fetchPage: t.fetchTool ? deps.fetchPage : undefined,
+        runCode: t.codeTool ? engine.runCode : undefined,
+      };
+      targets.push({ ...p, tools });
     }
     let titleModel: { provider: Provider; fetch: ProviderFetcher; model: string } | null = null;
     if (req.title?.providerId && req.title.model) {

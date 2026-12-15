@@ -1,6 +1,6 @@
 // Protocol-neutral request plumbing shared by every adapter. It runs in the browser and, for background
 // generation, on the server: how a request reaches the provider is plugged in (see ./browser-transport.ts).
-import type { Attachment, ChatParams, GeneratedMedia, GenProgress, Provider, Source, Usage } from '../types';
+import type { Attachment, ChatParams, GeneratedMedia, GenProgress, Provider, Source, ToolStep, Usage } from '../types';
 
 export interface ChatTurn {
   role: 'user' | 'assistant';
@@ -21,6 +21,8 @@ export interface Delta {
   media?: GeneratedMedia[];
   /** Progress of a long-running generation. */
   progress?: GenProgress;
+  /** A tool call that started or finished (matched by id); the reply records where in its text it happened. */
+  tool?: Omit<ToolStep, 'pos'>;
 }
 
 /**

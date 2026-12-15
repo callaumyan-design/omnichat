@@ -17,7 +17,9 @@
 - 推理模型支持：统一的「思考强度」设置，自动映射为各家参数（OpenAI `reasoning_effort`、Claude 自适应思考 / `budget_tokens`、Gemini `thinkingConfig`、通义 `enable_thinking`、GLM/豆包 `thinking`、OpenRouter `reasoning`）；思考过程可折叠显示，兼容 `reasoning_content` 字段与 `<think>` 标签。
 - 每个服务商可设置自定义请求头和「额外请求体」JSON，覆盖任何厂商特有参数（值为 `null` 可删除字段）。
 - **多模型同时回答**：一个问题同时发给最多 6 个模型（可跨服务商）并行生成，用标签页切换对比，选中的回答作为后续上下文。
-- **联网搜索**：一键开启服务商自带的搜索能力（Claude `web_search`、Gemini Google 搜索、通义 `enable_search`、智谱 `web_search`、OpenRouter web 插件、文心 / 混元搜索、OpenAI Responses `web_search`），回答下方列出参考来源。没有自带搜索的模型（DeepSeek、Kimi、OpenCode Go 等）通过**工具调用**联网：默认使用免费的 Exa 托管搜索（和 OpenCode 自带搜索同一个服务，无需 Key），也可以在「设置 → 联网与语音」换成 DeepSeek 搜索（可直接复用已添加的 DeepSeek Key）/ Tavily / 博查 / Brave / Exa / SearXNG，密钥只保存在服务器上。
+- **联网搜索（默认开启）**：和 ChatGPT、Claude 一样，模型自己判断什么时候搜索，不用手动打开；需要时可以在对话里点「联网」关掉。模型会自己决定是否调用的自带搜索（Claude `web_search`、Gemini Google 搜索、通义 `enable_search`、OpenAI Responses `web_search`）默认使用；每条消息都会搜索的自带搜索（智谱、OpenRouter web 插件、文心 / 混元）改用工具搜索，避免每条都多花钱。没有自带搜索的模型（DeepSeek、Kimi、OpenCode Go 等）通过**工具调用**联网：默认使用免费的 Exa 托管搜索（和 OpenCode 自带搜索同一个服务，无需 Key），也可以在「设置 → 联网与语音」换成 DeepSeek 搜索（可直接复用已添加的 DeepSeek Key）/ Tavily / 博查 / Brave / Exa / SearXNG，密钥只保存在服务器上。
+- **工具调用（默认开启）**：支持函数调用的模型可以连续多轮使用工具（最多 8 轮）：`web_search` 搜索、`fetch_url` 读取网页全文（服务器代为抓取，自动拒绝内网地址和跳转到内网的链接）、`run_javascript` 在 QuickJS 沙箱里运行 JavaScript（无网络、限时 8 秒、64 MB 内存）做计算和数据处理。每一步像 Claude 一样显示在回复里对应的位置，点开能看到输入和结果。
+- **iPhone Duo / 折叠屏适配**：展开竖握（约 669×825）时侧栏常驻在聊天旁边，合上或横握时变成抽屉；开合时保持阅读位置；键盘弹出时输入框贴着键盘；触屏上不再需要悬停才能看到操作按钮；输入框字号不小于 16px，避免 Safari 点进去自动放大。
 - OpenAI 可切换到 **Responses API**，获得推理摘要、内置联网搜索以及仅在该接口提供的模型。
 - **生图、生视频模型**：在模型列表里加入生图 / 生视频模型后，像聊天一样发一句描述即可生成，图片和视频直接显示在对话里，可查看大图、下载，或「用作参考图」继续修改。附上图片发送：生图模型按要求修改它，生视频模型把它作为首帧。输入框里的「生成选项」可选画面比例、张数、画质、时长、分辨率。详见下方「生图与生视频」。
 
@@ -160,7 +162,7 @@ docker exec omnichat node dist/server/index.mjs reset-password admin 新密码
 ### 多模型对比与联网搜索
 
 - 输入框下方的「多模型」按钮可勾选额外的模型，之后每条消息都会由当前模型和这些模型同时回答；点击回答上方的模型标签切换查看。
-- 「联网」按钮只在当前服务商支持原生搜索时出现，开启后由服务商自行搜索并在回答下方给出来源链接。
+- 联网搜索默认开启，模型自己判断什么时候搜，并在回答下方给出来源链接；「联网」按钮用来在单个对话里关掉它。
 
 ### 生图与生视频
 

@@ -4,6 +4,23 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Sidebar beside the chat. Wide screens, plus a tall medium screen such as an unfolded iPhone Duo held upright
+   (about 669 x 825 in Safari). A folded Duo on its side is wide but short (about 650 x 360), so it keeps the
+   drawer. Keep in step with WIDE_QUERY in src/store/ui.ts. */
+@custom-variant wide {
+  @media (min-width: 768px), (min-width: 640px) and (min-height: 500px) {
+    @slot;
+  }
+}
+
+/* Only a real mouse or trackpad: touch screens (every iPhone Duo pose included) have nothing to hover with, so
+   controls must not hide until hovered there, whatever the width. */
+@custom-variant can-hover {
+  @media (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
 :root {
   --bg: #ffffff;
   --bg-soft: #f7f7f8;
@@ -87,6 +104,8 @@ kbd,
 }
 
 html {
+  /* Safari tints its toolbars (and the folded iPhone Duo's side toolbar) from the page's edges. */
+  background: var(--bg);
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -109,7 +128,10 @@ body {
 }
 
 #root {
-  height: 100dvh;
+  /* --app-height is the visible height while the on-screen keyboard is up (src/lib/viewport.ts). */
+  height: var(--app-height, 100dvh);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 ::selection {
@@ -376,6 +398,38 @@ button:disabled {
 }
 .safe-top {
   padding-top: env(safe-area-inset-top);
+}
+/* The sidebar drawer sits over the whole screen, so it keeps clear of a landscape notch itself; beside the
+   chat it is inside #root, which already does. */
+.safe-left {
+  padding-left: env(safe-area-inset-left);
+}
+@media (min-width: 768px), (min-width: 640px) and (min-height: 500px) {
+  .safe-left {
+    padding-left: 0;
+  }
+}
+/* With the keyboard up, the home indicator's space is under the keyboard. */
+html[data-keyboard] .safe-bottom {
+  padding-bottom: 0;
+}
+
+/* Touch screens: Safari zooms into any field whose text is smaller than 16px when it's tapped. Not in a layer,
+   so it wins over the utility classes. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Scrolls sideways without showing a bar (the composer's tools on a narrow screen). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Placeholder of an image or video being generated. */
