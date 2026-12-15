@@ -232,7 +232,8 @@ async function send(page, text) {
   for (const model of ['gemini-mock-2.5-flash', 'qwen-plus', 'claude-opus-5-5']) {
     await a.getByRole('button', { name: '新对话' }).first().click();
     await pickModel(a, model);
-    await a.getByRole('button', { name: /联网/ }).click();
+    // Web search is on by default, like ChatGPT and Claude.
+    if ((await a.getByRole('button', { name: /联网/ }).getAttribute('aria-pressed')) !== 'true') throw new Error('web search should be on by default');
     await send(a, `Search the web please (${model})`);
     await a.getByText(/参考来源（2）/).waitFor({ timeout: 15000 });
     await waitIdle(a);
@@ -267,7 +268,6 @@ async function send(page, text) {
   await a.waitForSelector('aside');
   await a.getByRole('button', { name: '新对话' }).first().click();
   await pickModel(a, 'gpt-5-mock');
-  await a.getByRole('button', { name: /联网/ }).click();
   await send(a, 'Use the responses API');
   await a.getByText('Hello from gpt-5-mock').waitFor({ timeout: 15000 });
   await waitIdle(a);
